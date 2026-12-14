@@ -453,6 +453,11 @@ class EntityRepository {
         await _snapshot(e, 'remote');
         return ApplyResult.applied;
       }
+      // Conflit déjà enregistré pour cette version distante : rien de nouveau.
+      if (local.syncState == 'conflict') {
+        final known = await (db.select(db.conflicts)..where((t) => t.id.equals('${local.id}:${remote.version}'))).getSingleOrNull();
+        if (known != null) return ApplyResult.unchanged;
+      }
       // Modification locale en attente.
       if (remote.contentFingerprint() == local.contentFingerprint()) {
         await (db.update(db.entities)..where((t) => t.id.equals(local.id))).write(EntitiesCompanion(
