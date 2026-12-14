@@ -701,9 +701,12 @@ class _DemoPage extends StatelessWidget {
                   if (!context.mounted) return;
                   final v = await runBusy(context, tr('Création du scénario…', 'Creating scenario…'), () async {
                     final seeder = DemoSeeder(s.repo, s.media);
-                    final visit = await seeder.seed();
-                    await seeder.fieldWork(visit, deviceLabel: s.deviceName);
-                    return visit;
+                    // Une seule transaction : les écrans ne se rafraîchissent qu'une fois.
+                    return s.repo.db.transaction(() async {
+                      final visit = await seeder.seed();
+                      await seeder.fieldWork(visit, deviceLabel: s.deviceName);
+                      return visit;
+                    });
                   });
                   if (v != null && context.mounted) await openEntity(context, v);
                 }

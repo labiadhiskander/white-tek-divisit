@@ -158,7 +158,9 @@ class VisitService {
         : await repo.create('level', {'name': 'RDC'}, parentId: building.id, projectId: project.id);
   }
 
-  Future<void> addRoomToVisit(Entity visit, Entity room, List<String> lots) async {
+  Future<void> addRoomToVisit(Entity visit, Entity room, List<String> lots) => repo.db.transaction(() => _addRoomToVisit(visit, room, lots));
+
+  Future<void> _addRoomToVisit(Entity visit, Entity room, List<String> lots) async {
     final cur = await repo.get(visit.id) ?? visit;
     final roomLots = Map<String, dynamic>.from(cur.data['roomLots'] ?? {});
     final existing = List<String>.from((roomLots[room.id] ?? const []) as List);
@@ -184,7 +186,9 @@ class VisitService {
   }
 
   /// Génère les points de contrôle d'un lot pour un local (idempotent).
-  Future<int> generateCheckpoints(Entity visit, String roomId, String lotCode) async {
+  Future<int> generateCheckpoints(Entity visit, String roomId, String lotCode) => repo.db.transaction(() => _generateCheckpoints(visit, roomId, lotCode));
+
+  Future<int> _generateCheckpoints(Entity visit, String roomId, String lotCode) async {
     final existing = await repo.list(type: 'checkpoint', visitId: visit.id, roomId: roomId, lotCode: lotCode);
     if (existing.isNotEmpty) return 0;
     final lot = await lotByCode(lotCode);
@@ -207,7 +211,9 @@ class VisitService {
   }
 
   /// Applique une checklist personnalisée aux locaux de la visite.
-  Future<int> applyChecklist(Entity visit, Entity checklist, {String? roomId}) async {
+  Future<int> applyChecklist(Entity visit, Entity checklist, {String? roomId}) => repo.db.transaction(() => _applyChecklist(visit, checklist, roomId: roomId));
+
+  Future<int> _applyChecklist(Entity visit, Entity checklist, {String? roomId}) async {
     final cur = await repo.get(visit.id) ?? visit;
     final rooms = roomId != null ? [roomId] : Map<String, dynamic>.from(cur.data['roomLots'] ?? {}).keys.toList();
     var n = 0;

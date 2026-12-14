@@ -69,6 +69,8 @@ class _VisitScreenState extends State<VisitScreen> {
                       ? TextButton.icon(onPressed: () => _finish(context, v), icon: const Icon(Icons.flag_outlined), label: Text(tr('Terminer', 'Finish')))
                       : IconButton(tooltip: tr('Terminer', 'Finish'), onPressed: () => _finish(context, v), icon: const Icon(Icons.flag_outlined)),
                 PopupMenuButton<String>(
+                  tooltip: tr('Exporter', 'Export'),
+                  icon: const Icon(Icons.file_download_outlined),
                   onSelected: (k) => _export(context, v, k),
                   itemBuilder: (c) => [
                     PopupMenuItem(value: 'zip', child: Text(tr('Dossier complet (ZIP)', 'Full package (ZIP)'))),
@@ -348,7 +350,11 @@ class _RoomControlsState extends State<RoomControls> {
           stream: s.repo.watchList(type: 'checkpoint', visitId: visit.id, roomId: widget.roomId),
           builder: (context, snap) {
             final all = snap.data ?? const <Entity>[];
-            final cps = all.where((c) => (_lot == null || c.lotCode == _lot) && (_result == null || c.status == _result)).toList();
+            final cps = all.where((c) => (_lot == null || c.lotCode == _lot) && (_result == null || c.status == _result)).toList()
+              ..sort((a, b) {
+                final l = (a.lotCode ?? '').compareTo(b.lotCode ?? '');
+                return l != 0 ? l : a.sortOrder.compareTo(b.sortOrder);
+              });
             return Column(children: [
               FutureBuilder<Entity?>(
                 future: s.repo.get(widget.roomId),

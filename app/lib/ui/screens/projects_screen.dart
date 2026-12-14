@@ -57,7 +57,7 @@ class ProjectsScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(tr('Clients & projets', 'Clients & projects')),
-          bottom: TabBar(tabs: [Tab(text: tr('Projets', 'Projects')), Tab(text: tr('Clients', 'Clients'))]),
+          bottom: TabBar(isScrollable: true, tabs: [Tab(text: tr('Projets', 'Projects')), Tab(text: tr('Clients', 'Clients'))]),
           actions: [
             IconButton(tooltip: tr('Importer un projet (.divisit)', 'Import a project (.divisit)'), icon: const Icon(Icons.file_open_outlined), onPressed: () => importProjectFlow(context)),
           ],

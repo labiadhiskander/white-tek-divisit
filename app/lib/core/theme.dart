@@ -21,6 +21,14 @@ ThemeData buildTheme(Brightness b, {Color seed = WtColors.navy, Color accent = W
       elevation: 0,
       centerTitle: false,
     ),
+    // Onglets placés sous la barre d'application (fond bleu nuit en thème clair).
+    tabBarTheme: TabBarThemeData(
+      labelColor: b == Brightness.light ? Colors.white : scheme.primary,
+      unselectedLabelColor: b == Brightness.light ? Colors.white70 : scheme.onSurfaceVariant,
+      indicatorColor: b == Brightness.light ? Colors.white : scheme.primary,
+      dividerColor: Colors.transparent,
+      tabAlignment: TabAlignment.start,
+    ),
     cardTheme: CardThemeData(elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: scheme.outlineVariant))),
     inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
     // Cibles tactiles confortables (gants, terrain).
