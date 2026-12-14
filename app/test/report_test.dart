@@ -22,7 +22,18 @@ ReportFonts testFonts() => ReportFonts(
 void main() {
   late Directory tmp;
   setUp(() => tmp = Directory.systemTemp.createTempSync('divisit_report'));
-  tearDown(() => tmp.deleteSync(recursive: true));
+  tearDown(() {
+    // DIVISIT_SAMPLES_DIR=<dossier> : conserve les rapports d'exemple générés.
+    final keep = Platform.environment['DIVISIT_SAMPLES_DIR'];
+    final out = Directory('${tmp.path}/out');
+    if (keep != null && out.existsSync()) {
+      Directory(keep).createSync(recursive: true);
+      for (final f in out.listSync().whereType<File>()) {
+        f.copySync('$keep/${f.uri.pathSegments.last}');
+      }
+    }
+    tmp.deleteSync(recursive: true);
+  });
 
   test('demo scenario generates PDF, DOCX, XLSX, ZIP for every layout', () async {
     final repo = memoryRepo('pc');
