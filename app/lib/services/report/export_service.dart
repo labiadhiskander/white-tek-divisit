@@ -19,8 +19,9 @@ import 'xlsx_writer.dart';
 class ExportService {
   final EntityRepository repo;
   final MediaStore media;
-  final ReportFonts fonts;
-  ExportService(this.repo, this.media, this.fonts);
+  final ReportFonts? _fonts;
+  ExportService(this.repo, this.media, Object fonts) : _fonts = fonts is ReportFonts ? fonts : null;
+  ReportFonts get fonts => _fonts ?? (throw StateError('Polices non chargées'));
 
   Future<ReportModel> model(Entity visit, Entity report) => ReportBuilder(repo, media).build(visit, report);
 
