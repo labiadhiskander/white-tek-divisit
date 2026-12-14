@@ -49,6 +49,7 @@ Future<Entity?> createEntityDialog(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: switch (f.kind) {
                   FieldKind.select => DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: values[f.key] as String?,
                       decoration: InputDecoration(labelText: f.label),
                       items: [for (final o in f.options) DropdownMenuItem(value: o.code, child: Text(o.label))],

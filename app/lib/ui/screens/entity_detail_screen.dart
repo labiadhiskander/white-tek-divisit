@@ -59,7 +59,10 @@ class EntityDetailScreen extends StatelessWidget {
               ? null
               : FloatingActionButton.extended(
                   onPressed: () async {
-                    if (childType == 'project') return void await newProjectFlow(context, client: e);
+                    if (childType == 'project') {
+                      await newProjectFlow(context, client: e);
+                      return;
+                    }
                     final c = await createEntityDialog(context, childType, parentId: e.id, projectId: e.projectId);
                     if (c != null && context.mounted) await openEntity(context, c);
                   },
@@ -175,7 +178,7 @@ class _BeforeAfter extends StatelessWidget {
                 future: s.repo.get(id),
                 builder: (c, snap) => snap.data == null
                     ? const SizedBox.shrink()
-                    : InkWell(onTap: () => openEntity(c, snap.data!), child: Thumb(snap.data!.s('annotatedSha').isEmpty ? snap.data!.s('sha') : snap.data!.s('annotatedSha'), size: 96)),
+                    : InkWell(onTap: () => openEntity(c, snap.data!), child: PhotoThumb(snap.data!.s('annotatedSha').isEmpty ? snap.data!.s('sha') : snap.data!.s('annotatedSha'), size: 96)),
               ),
             IconButton.outlined(
               tooltip: label,

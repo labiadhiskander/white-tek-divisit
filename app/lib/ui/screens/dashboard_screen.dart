@@ -95,13 +95,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 OutlinedButton.icon(onPressed: () => newClientFlow(context), icon: const Icon(Icons.business), label: Text(tr('Nouveau client', 'New client'))),
               ]),
               const SizedBox(height: 12),
-              GridView.count(
-                crossAxisCount: cols,
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: cols == 2 ? 2.1 : 2.8,
-                mainAxisSpacing: 4,
-                crossAxisSpacing: 4,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisExtent: 104, mainAxisSpacing: 4, crossAxisSpacing: 4),
                 children: kpis,
               ),
               const SizedBox(height: 8),

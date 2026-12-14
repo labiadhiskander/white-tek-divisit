@@ -62,6 +62,8 @@ class AppServices {
   AppServices({required this.repo, required this.media, required this.dataDir, required this.keys, required this.deviceName}) {
     host = SyncHost(repo: repo, media: media, keys: keys, hostId: repo.deviceId, hostName: deviceName, hasUpstream: () => false);
     client = SyncClient(repo: repo, media: media, keys: keys, deviceId: repo.deviceId, deviceName: deviceName);
+    // Traçabilité : chaque écriture est attribuée à l'utilisateur connecté.
+    repo.currentUser = () => security.current.value?.name ?? '';
   }
 
   Future<ReportFonts> fonts() async {

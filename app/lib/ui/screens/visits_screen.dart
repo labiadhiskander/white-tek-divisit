@@ -100,8 +100,8 @@ Future<Entity?> newVisitFlow(BuildContext context, {Entity? project}) async {
     context,
     tr('Création de la visite…', 'Creating visit…'),
     () => s.visits.createVisit(
-      project,
-      {'subject': subject.text.trim().isEmpty ? project!.title : subject.text.trim(), 'date': date.value.toIso8601String().substring(0, 10)},
+      project!,
+      {'subject': subject.text.trim().isEmpty ? project.title : subject.text.trim(), 'date': date.value.toIso8601String().substring(0, 10)},
       template: mode == 'template' ? template : null,
       fromVisit: mode == 'previous' ? fromVisit : null,
       checklist: mode == 'checklist' ? checklist : null,

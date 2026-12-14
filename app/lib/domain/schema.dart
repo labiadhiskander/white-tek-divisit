@@ -84,7 +84,8 @@ final Map<String, TypeDef> schema = {
   for (final t in _types) t.type: t,
 };
 
-TypeDef typeDef(String type) => schema[type]!;
+TypeDef typeDef(String type) =>
+    schema[type] ?? TypeDef(type: type, fr: type, en: type, frPlural: type, enPlural: type, fields: const [], titleKey: 'title');
 
 const _types = <TypeDef>[
   TypeDef(

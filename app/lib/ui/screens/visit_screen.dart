@@ -16,6 +16,7 @@ import '../widgets/files.dart';
 import '../widgets/photos.dart';
 import 'anomalies_screen.dart';
 import 'checkpoint_sheet.dart';
+import 'companion_camera.dart';
 import 'measurements.dart';
 import 'project_screen.dart';
 import 'report_screen.dart';
@@ -58,11 +59,15 @@ class _VisitScreenState extends State<VisitScreen> {
                 Text(v.title, overflow: TextOverflow.ellipsis),
               ]),
               actions: [
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: StatusChip(visitStatuses, v.status, dense: false)),
+                if (isMedium(context)) Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: StatusChip(visitStatuses, v.status, dense: false)),
                 if (canEdit && v.status == 'planifiee')
-                  TextButton.icon(onPressed: () => s.repo.update(v.id, set: {'status': 'en_cours', 'startTime': TimeOfDay.now().format(context)}), icon: const Icon(Icons.play_arrow), label: Text(tr('Démarrer', 'Start'))),
+                  isMedium(context)
+                      ? TextButton.icon(onPressed: () => _start(context, v), icon: const Icon(Icons.play_arrow), label: Text(tr('Démarrer', 'Start')))
+                      : IconButton(tooltip: tr('Démarrer', 'Start'), onPressed: () => _start(context, v), icon: const Icon(Icons.play_arrow)),
                 if (canEdit && v.status == 'en_cours')
-                  TextButton.icon(onPressed: () => _finish(context, v), icon: const Icon(Icons.flag_outlined), label: Text(tr('Terminer', 'Finish'))),
+                  isMedium(context)
+                      ? TextButton.icon(onPressed: () => _finish(context, v), icon: const Icon(Icons.flag_outlined), label: Text(tr('Terminer', 'Finish')))
+                      : IconButton(tooltip: tr('Terminer', 'Finish'), onPressed: () => _finish(context, v), icon: const Icon(Icons.flag_outlined)),
                 PopupMenuButton<String>(
                   onSelected: (k) => _export(context, v, k),
                   itemBuilder: (c) => [
@@ -100,6 +105,9 @@ class _VisitScreenState extends State<VisitScreen> {
       },
     );
   }
+
+  Future<void> _start(BuildContext context, Entity v) =>
+      AppServices.of(context).repo.update(v.id, set: {'status': 'en_cours', 'startTime': TimeOfDay.now().format(context)});
 
   Future<void> _finish(BuildContext context, Entity v) async {
     final s = AppServices.of(context);
@@ -357,6 +365,7 @@ class _RoomControlsState extends State<RoomControls> {
                           PopupMenuItem(value: 'lot', child: Text(tr('Ajouter un lot', 'Add a trade'))),
                           PopupMenuItem(value: 'checklist', child: Text(tr('Appliquer une checklist', 'Apply a checklist'))),
                           PopupMenuItem(value: 'cp', child: Text(tr('Ajouter un point de contrôle', 'Add a checkpoint'))),
+                          PopupMenuItem(value: 'target', child: Text(tr('Définir comme cible de l\'iPhone compagnon', 'Set as companion iPhone target'))),
                           PopupMenuItem(value: 'remove', child: Text(tr('Retirer le local de la visite', 'Remove room from visit'))),
                         ],
                       ),
@@ -436,6 +445,10 @@ class _RoomControlsState extends State<RoomControls> {
         final code = await s.repo.nextNumber('checkpoint', lot.isEmpty ? 'PC-' : '$lot-X', visitId: visit.id, width: 2);
         await s.repo.create('checkpoint', {'code': code, 'description': d.trim(), 'result': 'non_controle', 'nature': 'visuel'},
             parentId: visit.id, visitId: visit.id, projectId: visit.projectId, roomId: widget.roomId, lotCode: lot.isEmpty ? null : lot, sortOrder: 9999);
+      case 'target':
+        final room = await s.repo.get(widget.roomId);
+        await setCaptureTarget(s, visit, roomId: widget.roomId, lotCode: _lot, label: [room?.title ?? '', if (_lot != null) _lot!].join(' — '));
+        if (context.mounted) toast(context, tr('Cible envoyée à la prochaine synchronisation.', 'Target sent at next sync.'));
       case 'remove':
         if (await confirm(context, tr('Retirer le local', 'Remove room'), tr('Le local ne figurera plus dans cette visite. Les points de contrôle déjà saisis sont conservés.', 'The room will no longer be part of this visit. Existing checks are kept.'))) {
           await s.visits.removeRoomFromVisit(visit, widget.roomId);
@@ -618,7 +631,7 @@ class _PhotosTabState extends State<_PhotosTab> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Expanded(
                               child: Stack(fit: StackFit.expand, children: [
-                                ClipRRect(borderRadius: BorderRadius.circular(8), child: Thumb(p.s('annotatedSha').isEmpty ? p.s('sha') : p.s('annotatedSha'), size: 180)),
+                                ClipRRect(borderRadius: BorderRadius.circular(8), child: PhotoThumb(p.s('annotatedSha').isEmpty ? p.s('sha') : p.s('annotatedSha'), size: 180)),
                                 Positioned(
                                   right: 0,
                                   top: 0,

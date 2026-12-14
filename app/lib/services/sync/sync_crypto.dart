@@ -26,7 +26,7 @@ class SyncCrypto {
 
   static Future<Uint8List> privateBytes(SimpleKeyPair kp) async => Uint8List.fromList(await kp.extractPrivateKeyBytes());
 
-  static Future<SimpleKeyPair> keyPairFromPrivate(List<int> priv) async => (await _x.newKeyPairFromSeed(priv)) as SimpleKeyPair;
+  static Future<SimpleKeyPair> keyPairFromPrivate(List<int> priv) async => await _x.newKeyPairFromSeed(priv);
 
   static Uint8List transcript(List<int> clientPub, List<int> hostPub, String deviceId, String hostId) {
     final b = BytesBuilder()

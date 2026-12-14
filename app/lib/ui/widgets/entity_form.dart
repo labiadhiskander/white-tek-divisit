@@ -232,6 +232,19 @@ class _EntityFormState extends State<EntityForm> {
           enabled: canEdit,
           onChanged: (v) => _set(f.key, v, immediate: true),
         );
+      case FieldKind.multiselect:
+        final sel = (_data[f.key] is List) ? List<String>.from((_data[f.key] as List).map((e) => '$e')) : <String>[];
+        return InputDecorator(
+          decoration: InputDecoration(labelText: f.label),
+          child: Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final o in f.options)
+              FilterChip(
+                label: Text(o.label),
+                selected: sel.contains(o.code),
+                onSelected: canEdit ? (x) => _set(f.key, x ? [...sel, o.code] : sel.where((c) => c != o.code).toList(), immediate: true) : null,
+              ),
+          ]),
+        );
       case FieldKind.ref:
         return InputDecorator(decoration: InputDecoration(labelText: f.label), child: Text(_data[f.key]?.toString() ?? ''));
     }

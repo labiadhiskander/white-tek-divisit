@@ -520,7 +520,10 @@ class EntityRepository {
       final remote = Entity.fromSync(jsonDecode(c.remoteSnapshot) as Map<String, dynamic>);
       final local = await get(c.entityId);
       final base = remote.version > (local?.version ?? 0) ? remote.version : local!.version;
-      final e = Entity.fromSync(Map<String, dynamic>.from(mergedSync)
+      final merged = Map<String, dynamic>.from(mergedSync);
+      final idx = _indexed('${merged['type']}', Map<String, dynamic>.from(merged['data'] as Map? ?? {}));
+      merged.addAll({'title': idx['title'], 'ref': idx['ref'], 'status': idx['status'], 'criticality': idx['criticality']});
+      final e = Entity.fromSync(merged
             ..['version'] = base + 1
             ..['updated_at'] = nowMs()
             ..['device_id'] = deviceId,

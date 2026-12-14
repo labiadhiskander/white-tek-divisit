@@ -1,3 +1,4 @@
+import 'package:archive/archive.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -74,3 +75,12 @@ const mimeTypes = {
 };
 
 Future<Uint8List?> pickOneFileForImport() async => (await pickOneFile(extensions: const ['divisit', 'zip']))?.$2;
+
+/// Archive ZIP en mémoire à partir de (nom, octets).
+Uint8List zipFiles(List<(String, Uint8List)> files) {
+  final arch = Archive();
+  for (final (name, data) in files) {
+    arch.addFile(ArchiveFile(name, data.length, data));
+  }
+  return Uint8List.fromList(ZipEncoder().encode(arch));
+}

@@ -252,6 +252,7 @@ class _LockScreenState extends State<LockScreen> {
                 const _Brand(),
                 const SizedBox(height: 24),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _sel?.id,
                   decoration: InputDecoration(labelText: tr('Utilisateur', 'User')),
                   items: [for (final u in _users) DropdownMenuItem(value: u.id, child: Text('${u.name} — ${optLabel(roles, u.role)}'))],
@@ -316,6 +317,25 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     _autoBackup = Timer(const Duration(seconds: 20), _maybeBackup);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startup());
+  }
+
+  /// Démarrage de l'hôte (PC) et synchronisation silencieuse (iPad / iPhone) selon les paramètres.
+  Future<void> _startup() async {
+    if (!mounted) return;
+    final s = AppServices.of(context);
+    try {
+      if (isDesktopPlatform && await s.repo.setting('sync.hostAutoStart') == 'true' && !s.host.running) await s.host.start();
+      if (await s.repo.setting('sync.autoOnOpen') == 'true' && s.security.can(Perm.sync)) {
+        final peers = await s.repo.db.select(s.repo.db.syncPeers).get();
+        for (final p in peers.where((p) => p.enabled)) {
+          final r = await s.client.sync(p);
+          s.syncStatus.value = '${fmtDateTime(DateTime.now().toUtc().millisecondsSinceEpoch)} — $r';
+        }
+      }
+    } catch (e) {
+      s.syncStatus.value = '${tr('Synchronisation automatique impossible', 'Automatic sync failed')} : $e';
+    }
   }
 
   Future<void> _maybeBackup() async {
@@ -420,7 +440,10 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               );
               if (pick == null) return;
-              if (pick == -1 && context.mounted) return void Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
+              if (pick == -1) {
+                if (context.mounted) await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
+                return;
+              }
               if (pick == -2) return s.security.lock();
               go(pick);
             },

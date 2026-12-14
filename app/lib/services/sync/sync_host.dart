@@ -186,7 +186,7 @@ class SyncHost {
     final body = plain.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(plain)) as Map<String, dynamic>;
     try {
       final result = await handler(dev, body);
-      return _sealed(req, dev.deviceId, key, ts, utf8.encode(jsonEncode(result)));
+      return await _sealed(req, dev.deviceId, key, ts, utf8.encode(jsonEncode(result)));
     } on _Forbidden catch (e) {
       return _json({'error': e.message}, status: 403);
     }

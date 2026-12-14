@@ -105,10 +105,10 @@ class CameraButton extends StatelessWidget {
       : FilledButton.tonalIcon(onPressed: () => capturePhotos(context, target), icon: const Icon(Icons.photo_camera_outlined), label: Text(tr('Photographier', 'Take photo')));
 }
 
-class Thumb extends StatelessWidget {
+class PhotoThumb extends StatelessWidget {
   final String sha;
   final double size;
-  const Thumb(this.sha, {super.key, this.size = 84});
+  const PhotoThumb(this.sha, {super.key, this.size = 84});
   @override
   Widget build(BuildContext context) {
     final media = AppServices.of(context).media;
@@ -150,7 +150,7 @@ class PhotoStrip extends StatelessWidget {
                   onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => PhotoViewer(photoId: p.id))),
                   child: Column(children: [
                     Stack(children: [
-                      Thumb(p.s('annotatedSha').isNotEmpty ? p.s('annotatedSha') : p.s('sha'), size: size),
+                      PhotoThumb(p.s('annotatedSha').isNotEmpty ? p.s('annotatedSha') : p.s('sha'), size: size),
                       if (p.data['includeInReport'] == false) const Positioned(right: 2, top: 2, child: Icon(Icons.visibility_off, size: 16, color: Colors.white)),
                     ]),
                     Text(p.ref, style: const TextStyle(fontSize: 11)),
