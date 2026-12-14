@@ -2,12 +2,33 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>DiVisit utilise l'appareil photo pour photographier les installations inspectées et lire les QR codes / codes-barres des équipements.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>DiVisit permet d'importer des photographies existantes dans une visite.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>DiVisit peut enregistrer des photographies exportées dans votre photothèque.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Si vous l'activez dans les paramètres, DiVisit enregistre la position GPS des photographies.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>DiVisit se synchronise avec le PC du bureau d'études sur le réseau local (Wi-Fi).</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID permet de déverrouiller DiVisit sans saisir votre code PIN.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Divisit</string>
+	<string>DiVisit</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

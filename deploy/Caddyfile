@@ -1,0 +1,9 @@
+# Remplacez divisit.example.invalid par votre domaine. Caddy obtient le certificat TLS.
+# Restreignez l'accès (IP du bureau, VPN) si possible.
+divisit.example.invalid {
+	encode gzip
+	request_body {
+		max_size 200MB
+	}
+	reverse_proxy divisit:47820
+}

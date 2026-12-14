@@ -1,0 +1,29 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+No Visual Studio installation found with the requested Microsoft.VisualStudio.Component.VC.Tools.x86.x64 component.
+
+00:00 +0: loading /home/user/divisit/app/test/repository_test.dart
+00:00 +0: /home/user/divisit/app/test/repository_test.dart: create, update, history, soft delete
+00:00 +1: /home/user/divisit/app/test/repository_test.dart: push/pull between two repositories with conflict detection
+00:00 +2: loading /home/user/divisit/app/test/visit_service_test.dart
+00:00 +2: /home/user/divisit/app/test/visit_service_test.dart: seed libraries and create visit from template
+00:01 +3: /home/user/divisit/app/test/visit_service_test.dart: threshold evaluation never auto-validates but proposes
+00:01 +4: /home/user/divisit/app/test/visit_service_test.dart: calculators
+00:01 +5: loading /home/user/divisit/app/test/backup_security_test.dart
+00:02 +5: /home/user/divisit/app/test/backup_security_test.dart: encrypted backup, verify, wrong password, project restore, tamper detection
+00:13 +6: /home/user/divisit/app/test/backup_security_test.dart: users, PIN policy, lockout, permissions
+00:19 +7: loading /home/user/divisit/app/test/ui_smoke_test.dart
+00:20 +7: /home/user/divisit/app/test/ui_smoke_test.dart: parcours principal — PC / iPad paysage
+00:45 +8: /home/user/divisit/app/test/ui_smoke_test.dart: parcours principal — iPhone portrait
+01:02 +9: /home/user/divisit/app/test/ui_smoke_test.dart: parcours principal — iPad portrait
+01:20 +10: loading /home/user/divisit/app/test/sync_test.dart
+01:21 +10: /home/user/divisit/app/test/sync_test.dart: crypto: seal/open with AAD, tamper detection
+01:21 +11: /home/user/divisit/app/test/sync_test.dart: LAN pairing + bidirectional sync with files over HTTP
+01:26 +12: loading /home/user/divisit/app/test/report_test.dart
+01:26 +12: /home/user/divisit/app/test/report_test.dart: demo scenario generates PDF, DOCX, XLSX, ZIP for every layout
+01:33 +13: loading /home/user/divisit/app/test/server_interop_test.dart
+01:33 +13: /home/user/divisit/app/test/server_interop_test.dart: Dart client syncs with FastAPI server
+  Skip: DIVISIT_SERVER_URL / DIVISIT_PAIR_CODE non définis
+01:33 +13 ~1: All tests passed!

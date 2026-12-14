@@ -120,7 +120,7 @@ class _VisitScreenState extends State<VisitScreen> {
       tr('Terminer la visite', 'Finish visit'),
       tr('${p.done}/${p.total} points de contrôle renseignés, ${p.nonCompliant} non conforme(s).\nLes points non renseignés resteront « Non contrôlé ».', '${p.done}/${p.total} checks filled, ${p.nonCompliant} non-compliant.\nUnfilled checks will stay "Not checked".'),
     );
-    if (ok) await s.repo.update(v.id, set: {'status': 'terminee', 'endTime': TimeOfDay.now().format(context)});
+    if (ok && context.mounted) await s.repo.update(v.id, set: {'status': 'terminee', 'endTime': TimeOfDay.now().format(context)});
   }
 
   Future<void> _export(BuildContext context, Entity v, String k) async {
@@ -486,8 +486,9 @@ class CheckpointTile extends StatelessWidget {
           onTap: canEdit
               ? () async {
                   await s.repo.update(cp.id, set: {'result': cp.status == code ? 'non_controle' : code});
-                  if (code == 'non_conforme' && cp.status != code && context.mounted) {
-                    await showCheckpointSheet(context, visit, (await s.repo.get(cp.id))!);
+                  if (code == 'non_conforme' && cp.status != code) {
+                    final fresh = (await s.repo.get(cp.id))!;
+                    if (context.mounted) await showCheckpointSheet(context, visit, fresh);
                   }
                 }
               : null,

@@ -1,0 +1,3 @@
+00:00 +0: loading /home/user/divisit/app/test/server_interop_test.dart
+00:00 +0: Dart client syncs with FastAPI server
+00:03 +1: All tests passed!

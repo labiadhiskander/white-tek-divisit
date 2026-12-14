@@ -1,0 +1,19 @@
+# Déploiement distant : serveur DiVisit + Caddy (HTTPS automatique).
+# 1. Renseignez votre domaine dans Caddyfile.  2. docker compose up -d
+# 3. Appairage : docker compose exec divisit python -m divisit_server pair --url https://VOTRE_DOMAINE
+services:
+  divisit:
+    build: ../server
+    restart: unless-stopped
+    volumes: ["divisit-data:/data"]
+    expose: ["47820"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["443:443", "80:80"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+volumes:
+  divisit-data:
+  caddy-data:

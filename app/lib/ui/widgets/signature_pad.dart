@@ -56,7 +56,10 @@ class _SignatureDialogState extends State<_SignatureDialog> {
         actions: [
           TextButton(onPressed: () => setState(_strokes.clear), child: Text(tr('Effacer', 'Clear'))),
           TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Sans signature', 'No signature'))),
-          FilledButton(onPressed: () async => Navigator.pop(context, await _export()), child: Text(tr('Valider', 'Confirm'))),
+          FilledButton(onPressed: () async {
+            final png = await _export();
+            if (context.mounted) Navigator.pop(context, png);
+          }, child: Text(tr('Valider', 'Confirm'))),
         ],
       );
 }
