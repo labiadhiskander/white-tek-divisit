@@ -1,0 +1,74 @@
+# Compilation de WHITE-TEK DiVisit : installateur Windows (.exe) et application iPad/iPhone non signée.
+# Déclenchement : à chaque push sur main, ou manuellement (onglet Actions › Run workflow).
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+
+jobs:
+  windows:
+    name: Windows x64 (installateur + portable)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Dépendances
+        working-directory: app
+        run: flutter pub get
+      - name: Compilation
+        working-directory: app
+        run: flutter build windows --release
+      - name: Version portable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "app\build\windows\x64\runner\Release\*" -DestinationPath "dist\WHITE-TEK-DiVisit-1.0.0-windows-x64-portable.zip"
+      - name: Installateur (Inno Setup)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DBundleDir=$PWD\app\build\windows\x64\runner\Release" "/DOutDir=$PWD\dist" "installer\windows\divisit.iss"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiVisit-Windows
+          path: dist/*
+          if-no-files-found: error
+
+  ios:
+    name: iPad / iPhone (non signé)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Dépendances
+        working-directory: app
+        run: flutter pub get
+      - name: Archive Xcode non signée
+        working-directory: app
+        run: flutter build ipa --release --no-codesign
+      - name: Paquets (.xcarchive + .ipa non signé)
+        run: |
+          mkdir -p dist/Payload
+          ARCHIVE=app/build/ios/archive/Runner.xcarchive
+          cp -R "$ARCHIVE/Products/Applications/Runner.app" dist/Payload/
+          (cd dist && zip -qry WHITE-TEK-DiVisit-1.0.0-ios-unsigned.ipa Payload && rm -rf Payload)
+          (cd app/build/ios/archive && zip -qry ../../../../dist/WHITE-TEK-DiVisit-1.0.0-ios.xcarchive.zip Runner.xcarchive)
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiVisit-iOS-non-signe
+          path: dist/*
+          if-no-files-found: error
