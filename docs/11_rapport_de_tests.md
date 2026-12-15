@@ -23,6 +23,8 @@ Ce rapport ne mentionne que des tests **réellement exécutés**. Les journaux b
 | Interopérabilité application Dart ↔ serveur FastAPI réel | **1 réussi** |
 | Compilation Linux `flutter build linux --release` | Réussie |
 | Essai manuel de l'application compilée (Linux, écran virtuel) | Réalisé, voir § 4 |
+| Compilation Windows x64 + installateur Inno Setup (GitHub Actions, windows-latest, 15/12/2026) | Réussie (build 4) ; application non exécutée sur Windows |
+| Compilation iOS/iPadOS non signée (GitHub Actions, macos-latest, 15/12/2026) | Réussie (build 4) ; application non installée sur un appareil |
 
 ## 3. Détail des tests automatisés
 
@@ -78,8 +80,8 @@ Défauts trouvés lors de cet essai puis corrigés avant cette campagne : onglet
 
 | Élément | Raison | Procédure |
 |---|---|---|
-| Compilation et exécution Windows 11 (y compris installateur Inno Setup, règle de pare-feu) | Pas de Windows dans l'environnement de développement | `scripts\build_windows.ps1` (doc 06) |
-| Compilation, signature et exécution iPad / iPhone | Pas de macOS / Xcode | `scripts/build_ios.sh` (doc 07) |
+| Exécution sous Windows 11 (installation, règle de pare-feu) | Compilé par GitHub Actions, pas exécuté | `scripts\build_windows.ps1` (doc 06) |
+| Signature et exécution iPad / iPhone | Compilé non signé par GitHub Actions ; signature avec le compte Apple de WHITE-TEK | `scripts/build_ios.sh` (doc 07) |
 | Caméra, lecteur QR, Face ID / Touch ID / Windows Hello, géolocalisation | Matériel absent | Recette § 6 |
 | Synchronisation entre appareils physiques sur un vrai Wi-Fi | Un seul poste | Recette § 6 (le protocole est testé en HTTP local réel, § 3) |
 | Déploiement Docker + Caddy (HTTPS) | Pas de domaine ni de Docker disponible | `deploy/` (doc 09) |
