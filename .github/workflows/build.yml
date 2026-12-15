@@ -72,3 +72,25 @@ jobs:
           name: DiVisit-iOS-non-signe
           path: dist/*
           if-no-files-found: error
+
+  release:
+    name: Publication (GitHub Release)
+    needs: [windows, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publication de la version
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-build.${{ github.run_number }}
+          name: WHITE-TEK DiVisit 1.0.0 (build ${{ github.run_number }})
+          prerelease: true
+          body: |
+            Installateur Windows 11 x64 (.exe), version portable (.zip) et application iPad/iPhone NON signée (.ipa / .xcarchive).
+            L'application iOS doit être signée avec votre compte Apple Developer avant installation (voir docs/07_installation_ios_signature_apple.md).
+          files: dist/*
