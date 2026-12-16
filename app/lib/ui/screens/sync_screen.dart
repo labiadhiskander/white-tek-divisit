@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -15,6 +16,7 @@ import '../../services/sync/sync_client.dart';
 import '../../services/sync/sync_host.dart';
 import '../nav.dart';
 import '../widgets/common.dart';
+import 'account_screens.dart';
 import '../widgets/scanner.dart';
 import 'companion_camera.dart';
 
@@ -107,7 +109,8 @@ class _SyncScreenState extends State<SyncScreen> {
             );
           },
         ),
-        SectionCard(
+        const AccountCard(),
+        if (!kIsWeb) SectionCard(
           title: tr('Se synchroniser avec un hôte', 'Sync with a host'),
           icon: Icons.sync,
           actions: [
@@ -148,7 +151,7 @@ class _SyncScreenState extends State<SyncScreen> {
             },
           ),
         ),
-        if (isAdmin || s.security.can(Perm.sync)) _hostCard(context),
+        if (!kIsWeb && (isAdmin || s.security.can(Perm.sync))) _hostCard(context),
         Padding(
           padding: const EdgeInsets.all(8),
           child: Text(

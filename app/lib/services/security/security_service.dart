@@ -82,6 +82,28 @@ class SecurityService {
     return (await (db.select(db.users)..where((t) => t.id.equals(id))).getSingle());
   }
 
+  /// Utilisateur local lié à un compte du serveur (version web, connexion par mot de passe).
+  /// Le mot de passe n'est conservé que sous forme de hachage PBKDF2, pour le déverrouillage hors ligne.
+  Future<UserRow> upsertAccountUser(String username, String displayName, String role, String password) async {
+    final id = 'acct:${username.trim().toLowerCase()}';
+    final salt = SyncCrypto.randomBytes(16);
+    final hash = await _hash(password, salt);
+    final r = rolePerms.containsKey(role) ? role : 'lecteur';
+    await db.into(db.users).insertOnConflictUpdate(UsersCompanion.insert(
+          id: id,
+          name: displayName.isEmpty ? username : displayName,
+          initials: Value(displayName.split(' ').where((p) => p.isNotEmpty).map((p) => p[0].toUpperCase()).take(3).join()),
+          role: r,
+          pinHash: hash,
+          pinSalt: base64Encode(salt),
+          createdAt: nowMs(),
+        ));
+    return (await (db.select(db.users)..where((t) => t.id.equals(id))).getSingle());
+  }
+
+  /// Ouvre la session d'un utilisateur déjà authentifié par le serveur.
+  Future<void> openAccountSession(UserRow u) => _open(u, 'account');
+
   Future<void> updateRole(String userId, String role) async {
     await (db.update(db.users)..where((t) => t.id.equals(userId))).write(UsersCompanion(role: Value(role)));
     await repo.log('user_role', 'user', userId, role);
@@ -117,7 +139,7 @@ class SecurityService {
       await (db.update(db.users)..where((t) => t.id.equals(userId))).write(UsersCompanion(failedAttempts: Value(n)));
       if (n >= 5) await repo.setSetting('lock_until.$userId', '${nowMs() + 30000 * (n - 4)}');
       await repo.log('login_failed', 'user', userId, 'essai $n');
-      return AuthResult(false, 'Code PIN incorrect');
+      return AuthResult(false, u.id.startsWith('acct:') ? 'Mot de passe incorrect' : 'Code PIN incorrect');
     }
     await (db.update(db.users)..where((t) => t.id.equals(userId))).write(const UsersCompanion(failedAttempts: Value(0)));
     await _open(u, 'pin');

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:uuid/uuid.dart';
 
 import '../domain/schema.dart';
@@ -21,6 +22,10 @@ class EntityRepository {
   final AppDatabase db;
   String deviceId;
   String Function() currentUser;
+
+  /// Incrémenté après chaque synchronisation : les écrans non réactifs
+  /// (tableau de bord) se rechargent.
+  final revision = ValueNotifier<int>(0);
 
   EntityRepository(this.db, {required this.deviceId, String Function()? currentUser})
       : currentUser = currentUser ?? (() => '');

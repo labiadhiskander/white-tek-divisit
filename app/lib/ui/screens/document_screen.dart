@@ -43,17 +43,17 @@ class _DocumentScreenState extends State<DocumentScreen> {
     if (d == null) return;
     final name = d.s('fileName').toLowerCase();
     try {
-      final f = await s.media.fileFor(d.s('sha'));
-      if (f == null) throw StateError(tr('Fichier absent de cet appareil (synchronisation en attente ?)', 'File missing on this device (sync pending?)'));
+      final data = await s.media.bytes(d.s('sha'));
+      if (data == null) throw StateError(tr('Fichier absent de cet appareil (synchronisation en attente ?)', 'File missing on this device (sync pending?)'));
       if (name.endsWith('.pdf')) {
         if (!_pdfInit) {
           await pdfrxFlutterInitialize();
           _pdfInit = true;
         }
-        _pdf = await PdfDocument.openFile(f.path);
+        _pdf = await PdfDocument.openData(data, sourceName: d.s('sha'));
         await _render();
       } else if (RegExp(r'\.(jpe?g|png)$').hasMatch(name)) {
-        final codec = await ui.instantiateImageCodec(await f.readAsBytes());
+        final codec = await ui.instantiateImageCodec(data);
         _image = (await codec.getNextFrame()).image;
       }
     } catch (e) {

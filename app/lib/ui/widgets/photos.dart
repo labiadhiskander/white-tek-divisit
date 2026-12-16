@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -66,7 +66,7 @@ Future<int> capturePhotos(BuildContext context, PhotoTarget t) async {
     context: context,
     builder: (c) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (isMobilePlatform) ...[
+        if (isMobilePlatform || kIsWeb) ...[
           ListTile(leading: const Icon(Icons.photo_camera), title: Text(tr('Prendre une photographie', 'Take a photo')), onTap: () => Navigator.pop(c, 'one')),
           ListTile(leading: const Icon(Icons.burst_mode), title: Text(tr('Prises successives', 'Successive shots')), onTap: () => Navigator.pop(c, 'burst')),
         ],
@@ -115,13 +115,13 @@ class PhotoThumb extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: FutureBuilder<File?>(
+      child: FutureBuilder<Uint8List?>(
         future: media.thumbnail(sha),
         builder: (c, snap) => ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: snap.data == null
               ? Container(color: Theme.of(c).colorScheme.surfaceContainerHighest, child: const Icon(Icons.image_outlined))
-              : Image.file(snap.data!, fit: BoxFit.cover, cacheWidth: (size * 2).round()),
+              : Image.memory(snap.data!, fit: BoxFit.cover, cacheWidth: (size * 2).round(), gaplessPlayback: true),
         ),
       ),
     );

@@ -5,6 +5,8 @@
     python -m divisit_server devices
     python -m divisit_server revoke <device_id>
     python -m divisit_server rename "Serveur NAS bureau"
+    python -m divisit_server create-user prenom.nom --name "Prénom Nom" --role admin
+    python -m divisit_server users | reset-password <identifiant>
 """
 from __future__ import annotations
 
@@ -35,6 +37,13 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("devices", help="lister les appareils")
     r = sub.add_parser("revoke", help="révoquer un appareil")
     r.add_argument("device_id")
+    cu = sub.add_parser("create-user", help="créer un compte (mot de passe demandé au clavier)")
+    cu.add_argument("username")
+    cu.add_argument("--name", default="", help="nom affiché")
+    cu.add_argument("--role", default="technicien", help="admin, ingenieur, technicien, verificateur, approbateur, lecteur")
+    sub.add_parser("users", help="lister les comptes")
+    rp = sub.add_parser("reset-password", help="changer le mot de passe d'un compte")
+    rp.add_argument("username")
     n = sub.add_parser("rename", help="nommer le serveur")
     n.add_argument("name")
     a = ap.parse_args(argv)
@@ -71,6 +80,32 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{d['device_id']}\t{d['name']}\t{d['role']}\t{'RÉVOQUÉ' if d['revoked'] else 'actif'}\tdernier accès : {seen}")
     elif a.cmd == "revoke":
         print("Révoqué." if store.revoke(a.device_id) else "Appareil inconnu.")
+    elif a.cmd in ("create-user", "users", "reset-password"):
+        import getpass
+        from .accounts import AccountError, Accounts
+        acc = Accounts(store)
+        try:
+            if a.cmd == "users":
+                for u in acc.list():
+                    print(f"{u['username']}\t{u['display_name']}\t{u['role']}\t{'DÉSACTIVÉ' if u['disabled'] else 'actif'}")
+                return 0
+            pw = getpass.getpass("Mot de passe (12 caractères minimum) : ")
+            if pw != getpass.getpass("Confirmation : "):
+                print("Les mots de passe diffèrent.", file=sys.stderr)
+                return 1
+            if a.cmd == "create-user":
+                u = acc.create(a.username, a.name, a.role, pw, by="cli")
+                print(f"Compte créé : {u['username']} ({u['role']})")
+            else:
+                u = acc.by_username(a.username)
+                if u is None:
+                    print("Compte inconnu.", file=sys.stderr)
+                    return 1
+                acc.set_password(u["id"], pw, by="cli")
+                print("Mot de passe changé ; les appareils de ce compte devront se reconnecter.")
+        except AccountError as e:
+            print(e.message or e.error, file=sys.stderr)
+            return 1
     elif a.cmd == "rename":
         store.set_meta("host_name", a.name)
         print("OK")

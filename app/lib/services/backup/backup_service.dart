@@ -13,28 +13,9 @@ import '../../data/media_store.dart';
 import '../../data/repository.dart';
 import '../report/export_service.dart';
 import '../sync/sync_crypto.dart';
+import 'backup_types.dart';
 
-class BackupInfo {
-  final String path;
-  final int createdAt;
-  final bool encrypted;
-  final int entities;
-  final int files;
-  final int size;
-  final String sha256;
-  BackupInfo(this.path, this.createdAt, this.encrypted, this.entities, this.files, this.size, this.sha256);
-  Map<String, dynamic> toJson() => {'path': path, 'createdAt': createdAt, 'encrypted': encrypted, 'entities': entities, 'files': files, 'size': size, 'sha256': sha256};
-  static BackupInfo fromJson(Map<String, dynamic> m) =>
-      BackupInfo(m['path'], m['createdAt'], m['encrypted'], m['entities'], m['files'], m['size'], m['sha256'] ?? '');
-}
-
-class VerifyResult {
-  final bool ok;
-  final int checked;
-  final List<String> errors;
-  final Map<String, dynamic> header;
-  VerifyResult(this.ok, this.checked, this.errors, this.header);
-}
+export 'backup_types.dart';
 
 /// Sauvegardes cohérentes (instantané SQLite `VACUUM INTO`, jamais la base active),
 /// chiffrées fichier par fichier (AES-256-GCM, clé PBKDF2), à mémoire bornée,
@@ -46,6 +27,7 @@ class BackupService {
   BackupService(this.repo, this.media, this.dataDir);
 
   AppDatabase get db => repo.db;
+  static const supported = true;
   static const _iterations = 200000;
   static const format = 'divisit-backup';
 
@@ -81,7 +63,7 @@ class BackupService {
     final header = {
       'format': format,
       'version': 1,
-      'app': 'WHITE-TEK DiVisit 1.0.0',
+      'app': 'WHITE-TEK DiVisit 1.1.0',
       'created': DateTime.now().toUtc().toIso8601String(),
       'device': repo.deviceId,
       'schema': db.schemaVersion,

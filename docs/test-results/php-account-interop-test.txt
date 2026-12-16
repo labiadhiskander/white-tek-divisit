@@ -1,0 +1,3 @@
+00:00 +0: loading /home/user/divisit/app/test/account_interop_test.dart
+00:00 +0: tablette (web) → serveur → PC, connexion par compte
+00:05 +1: All tests passed!

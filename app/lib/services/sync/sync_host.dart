@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
 import 'package:shelf_router/shelf_router.dart';
@@ -98,6 +99,7 @@ class SyncHost {
 
   static Future<List<String>> localAddresses() async {
     final out = <String>[];
+    if (kIsWeb) return out; // pas d'interfaces réseau dans un navigateur
     for (final i in await NetworkInterface.list(type: InternetAddressType.IPv4)) {
       for (final a in i.addresses) {
         if (!a.isLoopback && isPrivateHost(a.address)) out.add(a.address);

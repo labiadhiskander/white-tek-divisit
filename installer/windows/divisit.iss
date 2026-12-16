@@ -6,7 +6,7 @@
 #ifndef OutDir
   #define OutDir "..\..\dist"
 #endif
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 
 [Setup]
 AppId={{6C1E7C4B-2F0A-4E3B-9B47-0D1A5E9F7C21}

@@ -24,4 +24,8 @@ trap 'kill $SRV 2>/dev/null || true; rm -rf "$DATA"' EXIT
 sleep 3
 CODE=$(python -m divisit_server --data "$DATA" pair --minutes 5 | sed -n 's/^Code d.appairage : \([0-9]*\).*/\1/p')
 (cd "$ROOT/app" && DIVISIT_SERVER_URL=http://127.0.0.1:47899 DIVISIT_PAIR_CODE="$CODE" flutter test test/server_interop_test.dart | tee "$LOG/interop-test.txt")
+kill $SRV 2>/dev/null || true
+
+echo "== Module web PHP (protocole + interopérabilité tablette -> PHP -> PC)"
+if command -v php >/dev/null; then "$ROOT/scripts/test_web_module.sh"; else echo "php absent : tests du module web NON exécutés"; fi
 echo "Tous les contrôles ont été exécutés. Journaux : $LOG"

@@ -2,26 +2,29 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../app_services.dart';
 import '../../core/i18n.dart';
+import '../../core/theme.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 
 import '../../data/db.dart';
 import '../../domain/options.dart';
 import '../../seed/demo.dart';
 import '../../services/ai/ai_service.dart';
-import '../../services/backup/backup_service.dart';
+import '../../services/backup/backup.dart';
 import '../../services/security/security_service.dart';
 import '../nav.dart';
 import '../widgets/common.dart';
+import 'account_screens.dart';
 import '../widgets/entity_list.dart';
 import '../widgets/files.dart';
 
-const appVersion = '1.0.0';
+const appVersion = '1.1.0';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -35,12 +38,14 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Paramètres', 'Settings'))),
       body: ListView(children: [
-        ListTile(leading: CircleAvatar(child: Text(u?.initials ?? '?')), title: Text(u?.name ?? ''), subtitle: Text(optLabel(roles, u?.role)), trailing: TextButton(onPressed: s.security.logout, child: Text(tr('Changer d\'utilisateur', 'Switch user')))),
+        ListTile(leading: CircleAvatar(child: Text(u?.initials ?? '?')), title: Text(u?.name ?? ''), subtitle: Text(optLabel(roles, u?.role)), trailing: TextButton(onPressed: kIsWeb ? () => s.account.signOut() : s.security.logout, child: Text(kIsWeb ? tr('Se déconnecter', 'Sign out') : tr('Changer d\'utilisateur', 'Switch user')))),
         const Divider(),
         tile(Icons.palette_outlined, 'Apparence et langue', 'Appearance & language', const _AppearancePage()),
         if (admin) tile(Icons.branding_watermark_outlined, 'Identité visuelle des rapports', 'Report branding', const _BrandingPage()),
-        tile(Icons.security, 'Sécurité et utilisateurs', 'Security & users', const _SecurityPage()),
-        if (s.security.can(Perm.backup)) tile(Icons.backup_outlined, 'Sauvegarde et restauration', 'Backup & restore', const _BackupPage()),
+        if (kIsWeb) tile(Icons.manage_accounts_outlined, 'Mon compte', 'My account', const AccountSettingsScreen()),
+        if (kIsWeb && admin) tile(Icons.admin_panel_settings_outlined, 'Comptes et appareils', 'Accounts & devices', const AccountsAdminScreen()),
+        if (!kIsWeb) tile(Icons.security, 'Sécurité et utilisateurs', 'Security & users', const _SecurityPage()),
+        if (!kIsWeb && s.security.can(Perm.backup)) tile(Icons.backup_outlined, 'Sauvegarde et restauration', 'Backup & restore', const _BackupPage()),
         tile(Icons.tune, 'Synchronisation et photos', 'Sync & photos', const _SyncPrefsPage()),
         if (admin) tile(Icons.auto_awesome_outlined, 'Assistance IA (facultative)', 'AI assistance (optional)', const _AiPage()),
         tile(Icons.science_outlined, 'Données de démonstration', 'Demo data', const _DemoPage()),
@@ -66,7 +71,7 @@ class _AppearancePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Apparence et langue', 'Appearance & language'))),
       body: AnimatedBuilder(
-        animation: Listenable.merge([prefs.themeMode, prefs.textScale, I18n.lang]),
+        animation: Listenable.merge([prefs.themeMode, prefs.textScale, prefs.primary, prefs.accent, prefs.background, I18n.lang]),
         builder: (c, _) => ListView(padding: const EdgeInsets.all(16), children: [
           Text(tr('Thème', 'Theme')),
           SegmentedButton<String>(
@@ -80,6 +85,26 @@ class _AppearancePage extends StatelessWidget {
               prefs.themeMode.value = v.first;
               s.repo.setSetting('ui.theme', v.first);
             },
+          ),
+          const SizedBox(height: 16),
+          Text(tr('Couleurs de l\'interface (cet appareil)', 'Interface colours (this device)'), style: Theme.of(c).textTheme.titleSmall),
+          _ColorRow(label: tr('Couleur principale (barres, boutons)', 'Primary (bars, buttons)'), presets: uiPrimaryPresets, value: prefs.primary, keyName: 'ui.primary'),
+          _ColorRow(label: tr('Couleur d\'accent', 'Accent colour'), presets: uiAccentPresets, value: prefs.accent, keyName: 'ui.accent'),
+          _ColorRow(label: tr('Fond (thème clair)', 'Background (light theme)'), presets: uiBackgroundPresets, value: prefs.background, keyName: 'ui.background'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.restart_alt),
+              label: Text(tr('Couleurs WHITE-TEK par défaut', 'Default WHITE-TEK colours')),
+              onPressed: () {
+                prefs.primary.value = 0xFF0B1F3A;
+                prefs.accent.value = 0xFF1A73E8;
+                prefs.background.value = 0xFFF1F3F4;
+                for (final k in ['ui.primary', 'ui.accent', 'ui.background']) {
+                  s.repo.db.customStatement('DELETE FROM settings WHERE key = ?', [k]);
+                }
+              },
+            ),
           ),
           const SizedBox(height: 16),
           Text('${tr('Taille du texte', 'Text size')} : ${(prefs.textScale.value * 100).round()} %'),
@@ -107,6 +132,56 @@ class _AppearancePage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Choix d'une couleur : pastilles prédéfinies + code hexadécimal libre.
+class _ColorRow extends StatelessWidget {
+  final String label;
+  final List<int> presets;
+  final ValueNotifier<int> value;
+  final String keyName;
+  const _ColorRow({required this.label, required this.presets, required this.value, required this.keyName});
+
+  void _set(BuildContext context, int c) {
+    value.value = c;
+    AppServices.of(context).repo.setSetting(keyName, '$c');
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$label — ${hexOf(value.value)}', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            for (final c in presets)
+              InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => _set(context, c),
+                child: CircleAvatar(
+                  radius: 18,
+                  backgroundColor: Colors.black12,
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Color(c),
+                    child: value.value == c ? Icon(Icons.check, size: 18, color: Color(c).computeLuminance() > 0.5 ? Colors.black : Colors.white) : null,
+                  ),
+                ),
+              ),
+            ActionChip(
+              avatar: const Icon(Icons.colorize, size: 18),
+              label: Text(tr('Autre…', 'Other…')),
+              onPressed: () async {
+                final v = await promptText(context, tr('Code couleur (ex. #0B1F3A)', 'Colour code (e.g. #0B1F3A)'), initial: hexOf(value.value));
+                if (v == null || !context.mounted) return;
+                final c = parseHexColor(v);
+                if (c == null) return toast(context, tr('Code couleur invalide.', 'Invalid colour code.'), error: true);
+                _set(context, c);
+              },
+            ),
+          ]),
+        ]),
+      );
 }
 
 /// Champ texte lié à un paramètre.
@@ -429,7 +504,7 @@ class _BackupPageState extends State<_BackupPage> {
     final s = AppServices.of(context);
     _hist = await s.backup.history();
     _auto = await s.repo.setting('backup.auto') == 'true';
-    _dir = await s.repo.setting('backup.dir') ?? p.join(s.dataDir.path, 'backups');
+    _dir = await s.repo.setting('backup.dir') ?? p.join(s.dataDir?.path ?? '', 'backups');
     _hasPwd = await s.backupPassword() != null;
     if (mounted) setState(() {});
   }

@@ -1,7 +1,7 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
+import '../widgets/files.dart';
 
 import '../../app_services.dart';
 import '../../core/i18n.dart';
@@ -32,11 +32,11 @@ class _PhotoViewerState extends State<PhotoViewer> {
         if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
         final annotated = p.s('annotatedSha').isNotEmpty;
         final sha = annotated && !_showOriginal ? p.s('annotatedSha') : p.s('sha');
-        final image = FutureBuilder<File?>(
-          future: s.media.fileFor(sha),
+        final image = FutureBuilder<Uint8List?>(
+          future: s.media.bytes(sha),
           builder: (c, f) => f.data == null
               ? const Center(child: Icon(Icons.image_not_supported_outlined, size: 64, color: Colors.white54))
-              : InteractiveViewer(maxScale: 8, child: Center(child: Image.file(f.data!, fit: BoxFit.contain))),
+              : InteractiveViewer(maxScale: 8, child: Center(child: Image.memory(f.data!, fit: BoxFit.contain, gaplessPlayback: true))),
         );
         final meta = ListView(padding: const EdgeInsets.all(16), children: [
           Text('${p.ref} — ${p.s('takenAt').replaceAll('T', ' ')}', style: Theme.of(context).textTheme.titleMedium),
@@ -73,8 +73,9 @@ class _PhotoViewerState extends State<PhotoViewer> {
               icon: const Icon(Icons.share_outlined),
               label: Text(tr('Partager', 'Share')),
               onPressed: () async {
-                final f = await s.media.fileFor(sha);
-                if (f != null) await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
+                final data = await s.media.bytes(sha);
+                final info = await s.media.info(sha);
+                if (data != null && context.mounted) await saveOrShare(context, info?.fileName ?? '$sha.jpg', data, mime: info?.mime ?? 'image/jpeg');
               },
             ),
             if (s.security.can(Perm.delete))

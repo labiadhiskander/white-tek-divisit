@@ -2,6 +2,22 @@
 
 Format inspiré de « Keep a Changelog ». Versions : [SemVer](https://semver.org/lang/fr/).
 
+## [1.1.0] — 2026-12-16
+
+### Version web et comptes en ligne
+- **Version web** de l'application (même interface) : base SQLite dans le navigateur (WebAssembly + IndexedDB),
+  photos et documents stockés dans la base locale, fonctionne hors ligne après connexion.
+- **Module web PHP** (`web-module/`) pour hébergement mutualisé (OVH) : dossier `divisit/` à déposer dans le site,
+  SQLite ou MySQL, même protocole chiffré que le serveur Python ; script `scripts/build_web_module.sh`.
+- **Comptes utilisateurs** (serveur Python et module PHP) : identifiant + mot de passe (Argon2id), premier
+  administrateur créé avec un code d'installation, rôles, blocage progressif, limitation par IP, révocation
+  des appareils, changement / réinitialisation de mot de passe, journal.
+- Connexion par compte : échange de clés X25519, mot de passe envoyé chiffré, clé propre à chaque appareil.
+- Application PC / iPad / iPhone : *Synchronisation › Compte en ligne* (synchro automatique toutes les 2 min).
+- **Couleurs de l'interface** personnalisables (principale, accent, fond) avec retour aux couleurs WHITE-TEK.
+- Tableau de bord rafraîchi automatiquement après une synchronisation.
+- CI : le module web est joint à chaque version publiée.
+
 ## [1.0.0] — 2026-12-14
 
 Première version. Construite en 10 phases ; chaque phase est décrite ci-dessous avec ses limites.

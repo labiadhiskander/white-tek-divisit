@@ -85,6 +85,19 @@ L'application refuse un serveur distant en HTTP simple. Les données restent chi
 
 Sauvegardez le dossier `--data` (base `divisit_server.db` et dossier `blobs/`) serveur arrêté, ou le volume Docker `divisit-data`.
 
+### 4.4 Comptes en ligne (version web et connexion par mot de passe)
+
+Depuis la 1.1.0, le serveur (Python ou module PHP du site) gère des **comptes** : identifiant + mot de passe.
+- Module PHP sur l'hébergement du site : voir [docs/web-module/INSTALLATION-OVH.md](web-module/INSTALLATION-OVH.md).
+- Serveur Python : définir `DIVISIT_SETUP_CODE` (12 caractères minimum) pour créer le premier administrateur
+  depuis le navigateur, ou en ligne de commande : `python -m divisit_server --data /srv/divisit create-user --role admin chef`.
+  Autres commandes : `users`, `reset-password <identifiant>`. Pour servir aussi la version web : `DIVISIT_WEB_DIR=<build/web>`.
+- Gestion depuis l'application : *Paramètres › Comptes et appareils* (créer, changer le rôle, réinitialiser le mot de passe,
+  désactiver — ce qui révoque ses appareils —, révoquer un appareil, journal). Le dernier administrateur actif ne peut pas être désactivé.
+- Règles : mot de passe ≥ 12 caractères, différent de l'identifiant, non trivial ; blocage progressif après 5 erreurs ;
+  un changement de mot de passe déconnecte les autres appareils du compte.
+- PC / iPad : *Synchronisation › Compte en ligne › Se connecter* (adresse, identifiant, mot de passe).
+
 ## 5. Module IA (facultatif)
 
 Désactivé par défaut. Paramètres → **IA** (administrateur) :

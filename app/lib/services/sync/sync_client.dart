@@ -117,6 +117,49 @@ class SyncClient {
     return (await (db.select(db.syncPeers)..where((t) => t.id.equals(hostId))).getSingle());
   }
 
+  /// Connexion par compte (identifiant + mot de passe) à un serveur DiVisit.
+  /// Le mot de passe est chiffré (X25519 + AES-256-GCM) en plus de HTTPS ; il n'est jamais
+  /// conservé. Retourne l'hôte enregistré et le compte ({username, display_name, role…}).
+  Future<(SyncPeerRow, Map<String, dynamic>)> login(String baseUrl, String username, String password, {String kind = 'remote'}) async {
+    _checkUrl(baseUrl, kind);
+    final kp = await SyncCrypto.newKeyPair();
+    final clientPub = await SyncCrypto.publicBytes(kp);
+    final r1 = await _http
+        .post(Uri.parse('$baseUrl/api/v1/login/start'),
+            headers: {'content-type': 'application/json'},
+            body: jsonEncode({'device_id': deviceId, 'device_name': deviceName, 'username': username.trim(), 'client_pub': base64Encode(clientPub)}))
+        .timeout(timeout);
+    if (r1.statusCode != 200) throw SyncException('Serveur injoignable ou incompatible (${r1.statusCode})');
+    final m = jsonDecode(r1.body) as Map<String, dynamic>;
+    final hostPub = base64Decode(m['host_pub'] as String);
+    final hostId = m['host_id'] as String;
+    final t = SyncCrypto.transcript(clientPub, hostPub, deviceId, hostId);
+    final (kc, ks) = await SyncCrypto.deriveKeys(kp, hostPub, 'login', t);
+    final sealed = await SyncCrypto.seal(kc, utf8.encode(jsonEncode({'password': password})), [...utf8.encode('login '), ...t]);
+    final r2 = await _http
+        .post(Uri.parse('$baseUrl/api/v1/login/finish'),
+            headers: {'content-type': 'application/json'}, body: jsonEncode({'device_id': deviceId, 'sealed': base64Encode(sealed)}))
+        .timeout(timeout);
+    if (r2.statusCode != 200) {
+      var msg = 'Connexion refusée (${r2.statusCode})';
+      try {
+        final e = jsonDecode(r2.body) as Map<String, dynamic>;
+        msg = (e['message'] as String?)?.isNotEmpty == true ? e['message'] as String : msg;
+      } catch (_) {}
+      throw SyncException(msg);
+    }
+    final out = jsonDecode(utf8.decode(await SyncCrypto.open(kc, base64Decode((jsonDecode(r2.body) as Map)['sealed'] as String), [...utf8.encode('login-ok '), ...t])))
+        as Map<String, dynamic>;
+    await keys.write('peer:$hostId', ks);
+    final peer = SyncPeersCompanion.insert(id: hostId, name: (m['host_name'] ?? hostId).toString(), url: baseUrl, kind: Value(kind));
+    await db.into(db.syncPeers).insertOnConflictUpdate(peer);
+    await repo.log('account_login', 'peer', hostId, '${out['user']?['username']} @ $baseUrl');
+    return ((await (db.select(db.syncPeers)..where((t) => t.id.equals(hostId))).getSingle()), Map<String, dynamic>.from(out['user'] as Map));
+  }
+
+  /// Appel chiffré JSON vers le serveur (gestion des comptes).
+  Future<Map<String, dynamic>> callJson(SyncPeerRow peer, String path, Map<String, dynamic> body) => _json(peer, path, body);
+
   Future<Uint8List> _call(SyncPeerRow peer, String path, List<int> payload, {Map<String, String>? query}) async {
     _checkUrl(peer.url, peer.kind);
     final key = await keys.read('peer:${peer.id}');
@@ -134,6 +177,13 @@ class SyncClient {
       } catch (_) {}
       if (err == 'unknown_device') throw SyncException('Cet appareil a été révoqué ou n\'est plus reconnu par ${peer.name}');
       if (err == 'clock_skew') throw SyncException('Horloges des appareils trop éloignées (> 5 min)');
+      String? msg;
+      try {
+        final m = (jsonDecode(r.body) as Map)['message'];
+        if (m is String && m.isNotEmpty) msg = m;
+      } catch (_) {}
+      if (msg != null) throw SyncException(msg);
+      if (err == 'admin_only') throw SyncException('Réservé aux administrateurs.');
       throw SyncException('Erreur $err ($path)');
     }
     return SyncCrypto.open(key, r.bodyBytes, SyncCrypto.aad('resp', uri.path, deviceId, ts));
@@ -232,6 +282,7 @@ class SyncClient {
       }
       await _finish(peer, s.toString());
       p('Terminé', 1, 1);
+      repo.revision.value++;
       return s;
     } catch (e) {
       await _finish(peer, 'Échec : $e');

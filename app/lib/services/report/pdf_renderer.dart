@@ -54,7 +54,7 @@ class PdfRenderer {
       title: m.title,
       author: m.companyName,
       subject: '${m.projectRef} ${m.projectTitle}',
-      creator: 'WHITE-TEK DiVisit 1.0.0',
+      creator: 'WHITE-TEK DiVisit 1.1.0',
       theme: pw.ThemeData.withFont(base: _reg, bold: _bold, italic: _it, boldItalic: _bold, fontFallback: [if (_sym != null) _sym!]).copyWith(
         defaultTextStyle: pw.TextStyle(font: _reg, fontSize: 9.5, lineSpacing: 1.5, fontFallback: [if (_sym != null) _sym!]),
       ),

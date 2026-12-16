@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/material.dart';
 
 import '../../app_services.dart';
@@ -22,6 +25,8 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<_Dash> _f;
   bool _init = false;
+  StreamSubscription<void>? _changes;
+  Timer? _debounce;
 
   @override
   void didChangeDependencies() {
@@ -29,7 +34,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!_init) {
       _init = true;
       _f = _load();
+      // Rafraîchit le tableau de bord quand des données arrivent (synchronisation, autre écran).
+      final repo = AppServices.of(context).repo;
+      _rev = repo.revision..addListener(_schedule);
+      _changes = repo.db.tableUpdates(TableUpdateQuery.onTable(repo.db.entities)).listen((_) => _schedule());
     }
+  }
+
+  ValueNotifier<int>? _rev;
+
+  void _schedule() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _f = _load());
+    });
+  }
+
+  @override
+  void dispose() {
+    _rev?.removeListener(_schedule);
+    _changes?.cancel();
+    _debounce?.cancel();
+    super.dispose();
   }
 
   Future<_Dash> _load() async {

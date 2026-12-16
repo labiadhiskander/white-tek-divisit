@@ -1,6 +1,6 @@
 # WHITE-TEK DiVisit — Rapport de tests
 
-Version du document : 1.0 — application V1.0.0 — campagne du 14/12/2026
+Version du document : 1.1 — application V1.1.0 — campagnes du 14/12/2026 (V1.0.0) et du 16/12/2026 (V1.1.0, version web et comptes, § 2 bis)
 
 Ce rapport ne mentionne que des tests **réellement exécutés**. Les journaux bruts sont dans [`docs/test-results/`](test-results/). Ce qui n'a pas pu être exécuté est listé au § 5.
 
@@ -25,6 +25,21 @@ Ce rapport ne mentionne que des tests **réellement exécutés**. Les journaux b
 | Essai manuel de l'application compilée (Linux, écran virtuel) | Réalisé, voir § 4 |
 | Compilation Windows x64 + installateur Inno Setup (GitHub Actions, windows-latest, 15/12/2026) | Réussie (build 4) ; application non exécutée sur Windows |
 | Compilation iOS/iPadOS non signée (GitHub Actions, macos-latest, 15/12/2026) | Réussie (build 4) ; application non installée sur un appareil |
+
+## 2 bis. Campagne du 16/12/2026 — V1.1.0 (version web, comptes, module PHP)
+
+| Campagne | Résultat |
+|---|---|
+| Analyse statique | **0 erreur, 0 avertissement** (63 remarques de style `info`) — `test-results/analyze.txt` |
+| Tests Flutter (`flutter test`) | **13 réussis**, 2 ignorés dans cette passe (interopérabilités, exécutées séparément) — `test-results/flutter-test.txt` |
+| Serveur FastAPI (pytest) | **10 réussis** (5 nouveaux : création du premier administrateur, connexion par mot de passe, blocage, rôles, révocation) — `test-results/server-test.txt` |
+| Module PHP 8.3 (`scripts/test_web_module.sh`, serveur PHP intégré) | **2 réussis** : création de l'administrateur (code d'installation), mauvais mot de passe, synchronisation chiffrée, fichiers, administration des comptes, révocation, changement de mot de passe, blocage après 5 erreurs ; `data/` et `api/config.php` refusés (403) — `test-results/php-module-test.txt` |
+| Interopérabilité tablette → **module PHP** → PC (`account_interop_test.dart`) | **1 réussi** : la tablette se connecte par compte, envoie la démo + une photo ; le PC se connecte avec le même compte et reçoit les mêmes fiches et la photo — `test-results/php-account-interop-test.txt` |
+| Même test avec le **serveur FastAPI** | **1 réussi** — `test-results/python-account-interop-test.txt` |
+| Compilation web (`flutter build web --base-href /divisit/`) et archive du module | Réussies |
+| Essai dans Chromium sans interface (module PHP local) | Réalisé : création de l'administrateur depuis l'archive livrée, connexion, synchronisation, réception de la visite de démonstration, ouverture de la visite, changement des couleurs, format PC (1180×820) et iPhone (390×844). Deux défauts trouvés et corrigés (erreur au démarrage de l'écran Synchronisation sur le web ; tableau de bord non rafraîchi après synchronisation). |
+
+Non exécuté : essai sur l'hébergement OVH réel (Apache, `.htaccess`) et dans Safari sur un iPad / iPhone réel — à faire lors de l'installation (liste de contrôle à la fin de `docs/web-module/INSTALLATION-OVH.md`).
 
 ## 3. Détail des tests automatisés
 

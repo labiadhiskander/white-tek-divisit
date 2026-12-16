@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import '../platform/blob_fs.dart';
 import 'db.dart';
 import 'repository.dart';
 
@@ -15,18 +16,15 @@ import 'repository.dart';
 /// sont des fichiers dérivés régénérables.
 class MediaStore {
   final AppDatabase db;
-  final Directory root;
-  MediaStore(this.db, this.root);
+  final BlobFs fs;
 
-  Directory get _files => Directory(p.join(root.path, 'files'));
-  Directory get _thumbs => Directory(p.join(root.path, 'thumbs'));
-  Directory get _derived => Directory(p.join(root.path, 'derived'));
+  /// Fichiers dans [root] (Windows, iPadOS, iOS).
+  MediaStore(this.db, Directory root) : fs = FileBlobFs(root.path);
 
-  Future<void> init() async {
-    for (final d in [_files, _thumbs, _derived]) {
-      await d.create(recursive: true);
-    }
-  }
+  /// Stockage fourni (navigateur : DbBlobFs).
+  MediaStore.withFs(this.db, this.fs);
+
+  Future<void> init() => fs.init();
 
   static String hash(Uint8List bytes) => sha256.convert(bytes).toString();
 
@@ -70,16 +68,21 @@ class MediaStore {
 
   String _shard(String sha) => sha.substring(0, 2);
 
-  Future<File?> fileFor(String sha) async {
+  Future<String?> _key(String sha) async {
     final row = await (db.select(db.blobs)..where((t) => t.sha256.equals(sha))).getSingleOrNull();
     if (row == null) return null;
-    final f = File(p.join(_files.path, _shard(sha), '$sha${extOf(row.fileName)}'));
-    return await f.exists() ? f : null;
+    return 'files/${_shard(sha)}/$sha${extOf(row.fileName)}';
   }
 
-  Future<bool> has(String sha) async => (await fileFor(sha)) != null;
+  Future<bool> has(String sha) async {
+    final k = await _key(sha);
+    return k != null && await fs.exists(k);
+  }
 
-  Future<Uint8List?> bytes(String sha) async => (await fileFor(sha))?.readAsBytes();
+  Future<Uint8List?> bytes(String sha) async {
+    final k = await _key(sha);
+    return k == null ? null : fs.read(k);
+  }
 
   Future<BlobRow?> info(String sha) => (db.select(db.blobs)..where((t) => t.sha256.equals(sha))).getSingleOrNull();
 
@@ -89,14 +92,8 @@ class MediaStore {
     if (expectedSha != null && expectedSha != sha) {
       throw StateError('Integrity check failed for $fileName');
     }
-    final dir = Directory(p.join(_files.path, _shard(sha)));
-    await dir.create(recursive: true);
-    final f = File(p.join(dir.path, '$sha${extOf(fileName)}'));
-    if (!await f.exists()) {
-      final tmp = File('${f.path}.part');
-      await tmp.writeAsBytes(data, flush: true);
-      await tmp.rename(f.path);
-    }
+    final key = 'files/${_shard(sha)}/$sha${extOf(fileName)}';
+    if (!await fs.exists(key)) await fs.write(key, data);
     await db.into(db.blobs).insertOnConflictUpdate(BlobsCompanion.insert(
           sha256: sha,
           fileName: p.basename(fileName),
@@ -110,31 +107,31 @@ class MediaStore {
     return sha;
   }
 
-  Future<String> importFile(String path) async => put(await File(path).readAsBytes(), p.basename(path));
-
   static bool isImage(String name) => const {'.jpg', '.jpeg', '.png'}.contains(extOf(name));
 
-  /// Miniature 320 px (générée hors du fil UI).
-  Future<File?> thumbnail(String sha) async {
-    final t = File(p.join(_thumbs.path, '$sha.jpg'));
-    if (await t.exists()) return t;
+  /// Miniature 320 px (générée hors du fil UI quand la plateforme le permet).
+  Future<Uint8List?> thumbnail(String sha) async {
+    final key = 'thumbs/$sha.jpg';
+    final cached = await fs.read(key);
+    if (cached != null) return cached;
     final src = await bytes(sha);
     if (src == null) return null;
     final out = await compute(_resize, _ResizeJob(src, 320, 70));
     if (out == null) return null;
-    await t.writeAsBytes(out, flush: true);
-    return t;
+    await fs.write(key, out);
+    return out;
   }
 
   /// Version compressée pour les rapports (côté long, qualité JPEG), mise en cache.
   Future<Uint8List?> reportImage(String sha, {int maxSide = 1600, int quality = 75}) async {
-    final f = File(p.join(_derived.path, '${sha}_${maxSide}_$quality.jpg'));
-    if (await f.exists()) return f.readAsBytes();
+    final key = 'derived/${sha}_${maxSide}_$quality.jpg';
+    final cached = await fs.read(key);
+    if (cached != null) return cached;
     final src = await bytes(sha);
     if (src == null) return null;
     final out = await compute(_resize, _ResizeJob(src, maxSide, quality));
     if (out == null) return null;
-    await f.writeAsBytes(out, flush: true);
+    await fs.write(key, out);
     return out;
   }
 

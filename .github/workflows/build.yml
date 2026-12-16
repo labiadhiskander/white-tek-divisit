@@ -1,4 +1,4 @@
-# Compilation de WHITE-TEK DiVisit : installateur Windows (.exe) et application iPad/iPhone non signée.
+# Compilation de WHITE-TEK DiVisit : installateur Windows (.exe), application iPad/iPhone non signée et module web.
 # Déclenchement : à chaque push sur main, ou manuellement (onglet Actions › Run workflow).
 name: Build
 
@@ -31,7 +31,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path "app\build\windows\x64\runner\Release\*" -DestinationPath "dist\WHITE-TEK-DiVisit-1.0.0-windows-x64-portable.zip"
+          Compress-Archive -Path "app\build\windows\x64\runner\Release\*" -DestinationPath "dist\WHITE-TEK-DiVisit-1.1.0-windows-x64-portable.zip"
       - name: Installateur (Inno Setup)
         shell: pwsh
         run: |
@@ -64,8 +64,8 @@ jobs:
           mkdir -p dist/Payload
           ARCHIVE=app/build/ios/archive/Runner.xcarchive
           cp -R "$ARCHIVE/Products/Applications/Runner.app" dist/Payload/
-          (cd dist && zip -qry WHITE-TEK-DiVisit-1.0.0-ios-unsigned.ipa Payload && rm -rf Payload)
-          (cd app/build/ios/archive && zip -qry ../../../../dist/WHITE-TEK-DiVisit-1.0.0-ios.xcarchive.zip Runner.xcarchive)
+          (cd dist && zip -qry WHITE-TEK-DiVisit-1.1.0-ios-unsigned.ipa Payload && rm -rf Payload)
+          (cd app/build/ios/archive && zip -qry ../../../../dist/WHITE-TEK-DiVisit-1.1.0-ios.xcarchive.zip Runner.xcarchive)
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
@@ -73,9 +73,32 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  web:
+    name: Module web (whitetek.fr/divisit, PHP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Dépendances
+        working-directory: app
+        run: flutter pub get
+      - name: Compilation et assemblage du module
+        run: |
+          bash scripts/build_web_module.sh
+          mkdir -p dist && cp dist/web-module/DiVisit_module_web.zip dist/WHITE-TEK-DiVisit-1.1.0-module-web-php.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiVisit-module-web
+          path: dist/WHITE-TEK-DiVisit-1.1.0-module-web-php.zip
+          if-no-files-found: error
+
   release:
     name: Publication (GitHub Release)
-    needs: [windows, ios]
+    needs: [windows, ios, web]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -87,10 +110,11 @@ jobs:
       - name: Publication de la version
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-build.${{ github.run_number }}
-          name: WHITE-TEK DiVisit 1.0.0 (build ${{ github.run_number }})
+          tag_name: v1.1.0-build.${{ github.run_number }}
+          name: WHITE-TEK DiVisit 1.1.0 (build ${{ github.run_number }})
           prerelease: true
           body: |
-            Installateur Windows 11 x64 (.exe), version portable (.zip) et application iPad/iPhone NON signée (.ipa / .xcarchive).
+            Installateur Windows 11 x64 (.exe), version portable (.zip), application iPad/iPhone NON signée (.ipa / .xcarchive)
+            et module web PHP à déposer sur l'hébergement du site (docs/web-module/INSTALLATION-OVH.md).
             L'application iOS doit être signée avec votre compte Apple Developer avant installation (voir docs/07_installation_ios_signature_apple.md).
           files: dist/*

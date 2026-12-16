@@ -384,7 +384,7 @@ class DocxRenderer {
       '</cp:coreProperties>';
 
   static const _app = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-      '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>WHITE-TEK DiVisit 1.0.0</Application></Properties>';
+      '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>WHITE-TEK DiVisit 1.1.0</Application></Properties>';
 
   static const _settings = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:updateFields w:val="true"/>'

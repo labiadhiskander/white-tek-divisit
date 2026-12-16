@@ -1,0 +1,9 @@
+# Seul index.php est accessible ; la configuration et les classes ne sont jamais servies.
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^v1/ index.php [L,QSA]
+</IfModule>
+<FilesMatch "^(?!index\.php$).+">
+  Require all denied
+</FilesMatch>

@@ -154,3 +154,113 @@ def test_pull_paging(env):
     assert len(res["changes"]) == 10 and res["more"] is True
     st, res2 = a.j("/api/v1/sync/pull", {"since": res["next"], "limit": 100})
     assert len(res2["changes"]) == 15 and res2["more"] is False
+
+
+# ------------------------------------------------------------------ comptes
+SETUP = "code-installation-tres-long"
+
+
+def login(http, device_id, username, password):
+    k = c.new_private()
+    pub = c.public_bytes(k)
+    r = http.post("/api/v1/login/start", json={"device_id": device_id, "device_name": device_id, "username": username,
+                                                "client_pub": base64.b64encode(pub).decode()})
+    assert r.status_code == 200, r.text
+    m = r.json()
+    host_pub = base64.b64decode(m["host_pub"])
+    tr = c.transcript(pub, host_pub, device_id, m["host_id"])
+    kc, ks = c.derive_keys(k, host_pub, "login", tr)
+    sealed = c.seal(kc, json.dumps({"password": password}).encode(), b"login " + tr)
+    r2 = http.post("/api/v1/login/finish", json={"device_id": device_id, "sealed": base64.b64encode(sealed).decode()})
+    if r2.status_code != 200:
+        return r2.status_code, r2.json(), None
+    out = json.loads(c.open_sealed(kc, base64.b64decode(r2.json()["sealed"]), b"login-ok " + tr))
+    cl = Client(http, device_id)
+    cl.key = ks
+    return 200, out, cl
+
+
+@pytest.fixture()
+def acc_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("DIVISIT_SETUP_CODE", SETUP)
+    app = create_app(str(tmp_path))
+    return TestClient(app), app.state.store
+
+
+def test_setup_requires_code_and_only_once(acc_env):
+    http, _ = acc_env
+    assert http.get("/api/v1/hello").json()["setup_required"] is True
+    bad = http.post("/api/v1/account/setup", json={"setup_code": "faux", "username": "admin", "password": "Un-mot-de-passe-solide-1"})
+    assert bad.status_code == 403
+    weak = http.post("/api/v1/account/setup", json={"setup_code": SETUP, "username": "chef", "password": "court"})
+    assert weak.status_code == 422
+    ok = http.post("/api/v1/account/setup", json={"setup_code": SETUP, "username": "Chef", "display_name": "Chef de projet",
+                                                  "password": "Un-mot-de-passe-solide-1"})
+    assert ok.status_code == 200 and ok.json()["user"]["role"] == "admin" and ok.json()["user"]["username"] == "chef"
+    again = http.post("/api/v1/account/setup", json={"setup_code": SETUP, "username": "x2", "password": "Un-mot-de-passe-solide-2"})
+    assert again.status_code == 409
+    assert http.get("/api/v1/hello").json()["setup_required"] is False
+
+
+def test_password_never_stored_in_clear(acc_env):
+    http, store = acc_env
+    http.post("/api/v1/account/setup", json={"setup_code": SETUP, "username": "chef", "password": "Un-mot-de-passe-solide-1"})
+    h = store.db.execute("SELECT pw_hash FROM users").fetchone()[0]
+    assert h.startswith("$argon2id$") and "solide" not in h
+    raw = (store.dir / "divisit_server.db").read_bytes()
+    assert b"Un-mot-de-passe-solide-1" not in raw
+
+
+def test_login_sync_admin_and_lockout(acc_env):
+    http, store = acc_env
+    http.post("/api/v1/account/setup", json={"setup_code": SETUP, "username": "chef", "password": "Un-mot-de-passe-solide-1"})
+    st, out, _ = login(http, "web-1", "chef", "mauvais-mot-de-passe")
+    assert st == 401 and out["error"] == "bad_credentials"
+    st, out, _ = login(http, "web-1", "inconnu", "mauvais-mot-de-passe")
+    assert st == 401 and out["error"] == "bad_credentials"  # même réponse : pas de divulgation des comptes
+    st, out, admin = login(http, "web-1", "chef", "Un-mot-de-passe-solide-1")
+    assert st == 200 and out["user"]["role"] == "admin"
+    # Le navigateur synchronise avec le protocole v1.
+    st, res = admin.j("/api/v1/sync/push", {"changes": [{"row": row("v1", type="visit", subject="Visite web"), "base_version": 0}]})
+    assert st == 200 and res["results"][0]["accepted_version"] == 1
+    # Création d'un technicien par l'administrateur, connexion du PC avec ce compte.
+    st, res = admin.j("/api/v1/account/admin", {"op": "create_user", "username": "tech", "display_name": "Technicien",
+                                                "role": "technicien", "password": "Autre-mot-de-passe-42"})
+    assert st == 200, res
+    st, out, pc = login(http, "pc-1", "tech", "Autre-mot-de-passe-42")
+    assert st == 200
+    st, res = pc.j("/api/v1/sync/pull", {"since": 0})
+    assert st == 200 and res["changes"][0]["id"] == "v1"
+    st, res = pc.j("/api/v1/account/admin", {"op": "list_users"})
+    assert st == 403
+    # Désactivation : les appareils du compte sont refusés.
+    uid = [u for u in admin.j("/api/v1/account/admin", {"op": "list_users"})[1]["users"] if u["username"] == "tech"][0]["id"]
+    admin.j("/api/v1/account/admin", {"op": "update_user", "user_id": uid, "disabled": True})
+    assert pc.j("/api/v1/sync/pull", {"since": 0})[0] == 401
+    # Dernier administrateur protégé.
+    me = admin.j("/api/v1/account/me", {})[1]["user"]
+    st, res = admin.j("/api/v1/account/admin", {"op": "update_user", "user_id": me["id"], "role": "technicien"})
+    assert st == 409
+    # Blocage après 5 erreurs.
+    for _ in range(5):
+        login(http, "web-2", "chef", "mauvais-mot-de-passe")
+    st, out, _ = login(http, "web-2", "chef", "Un-mot-de-passe-solide-1")
+    assert st == 429 and out["error"] == "account_locked"
+
+
+def test_change_password_closes_other_sessions(acc_env):
+    http, _ = acc_env
+    http.post("/api/v1/account/setup", json={"setup_code": SETUP, "username": "chef", "password": "Un-mot-de-passe-solide-1"})
+    _, _, web = login(http, "web-1", "chef", "Un-mot-de-passe-solide-1")
+    _, _, pc = login(http, "pc-1", "chef", "Un-mot-de-passe-solide-1")
+    st, res = web.j("/api/v1/account/password", {"old_password": "Un-mot-de-passe-solide-1", "new_password": "Nouveau-mot-de-passe-7"})
+    assert st == 200, res
+    assert web.j("/api/v1/ping", {})[0] == 200
+    assert pc.j("/api/v1/ping", {})[0] == 401
+    assert login(http, "pc-1", "chef", "Nouveau-mot-de-passe-7")[0] == 200
+
+
+def test_security_headers(acc_env):
+    http, _ = acc_env
+    r = http.get("/api/v1/hello")
+    assert r.headers["x-frame-options"] == "DENY" and r.headers["cache-control"] == "no-store"

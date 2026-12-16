@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,6 +12,7 @@ import '../core/theme.dart';
 import '../data/db.dart';
 import '../domain/options.dart';
 import '../services/security/security_service.dart';
+import 'screens/account_screens.dart';
 import 'screens/anomalies_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/library_screen.dart';
@@ -56,14 +58,14 @@ class _DiVisitAppState extends State<DiVisitApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([s.prefs.themeMode, s.prefs.textScale, s.prefs.primary, I18n.lang]),
+      animation: Listenable.merge([s.prefs.themeMode, s.prefs.textScale, s.prefs.primary, s.prefs.accent, s.prefs.background, I18n.lang]),
       builder: (context, _) {
         final seed = Color(s.prefs.primary.value);
         return MaterialApp(
           title: 'WHITE-TEK DiVisit',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light, seed: seed),
-          darkTheme: buildTheme(Brightness.dark, seed: seed),
+          theme: buildTheme(Brightness.light, seed: seed, accent: Color(s.prefs.accent.value), background: Color(s.prefs.background.value)),
+          darkTheme: buildTheme(Brightness.dark, seed: seed, accent: Color(s.prefs.accent.value)),
           themeMode: switch (s.prefs.themeMode.value) { 'light' => ThemeMode.light, 'dark' => ThemeMode.dark, _ => ThemeMode.system },
           locale: Locale(I18n.lang.value),
           supportedLocales: const [Locale('fr'), Locale('en')],
@@ -96,6 +98,7 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _check() async {
+    if (kIsWeb) return;
     final h = await AppServices.of(context).security.hasUsers();
     if (mounted) setState(() => _hasUsers = h);
   }
@@ -103,6 +106,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     final sec = AppServices.of(context).security;
+    if (kIsWeb) return const WebAuthGate(home: HomeShell());
     if (_hasUsers == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_hasUsers == false) return FirstRunScreen(onDone: _check);
     return ValueListenableBuilder<bool>(
@@ -316,7 +320,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    _autoBackup = Timer(const Duration(seconds: 20), _maybeBackup);
+    if (!kIsWeb) _autoBackup = Timer(const Duration(seconds: 20), _maybeBackup);
     WidgetsBinding.instance.addPostFrameCallback((_) => _startup());
   }
 
@@ -326,6 +330,8 @@ class _HomeShellState extends State<HomeShell> {
     final s = AppServices.of(context);
     try {
       if (isDesktopPlatform && await s.repo.setting('sync.hostAutoStart') == 'true' && !s.host.running) await s.host.start();
+      // Compte en ligne connecté (PC / iPad) : synchronisation automatique toutes les 2 minutes.
+      if (!kIsWeb && await s.account.peer() != null && s.security.can(Perm.sync)) s.account.startAutoSync(every: const Duration(minutes: 2));
       if (await s.repo.setting('sync.autoOnOpen') == 'true' && s.security.can(Perm.sync)) {
         final peers = await s.repo.db.select(s.repo.db.syncPeers).get();
         for (final p in peers.where((p) => p.enabled)) {
